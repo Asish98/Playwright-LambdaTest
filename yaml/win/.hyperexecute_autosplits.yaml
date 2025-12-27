@@ -1,0 +1,56 @@
+# HyperExecute Configuration with Secrets Management
+# 
+# To use secrets in HyperExecute:
+# 1. Go to HyperExecute Dashboard > Settings > Secrets
+# 2. Add the following secrets:
+#    - LT_USERNAME: Your LambdaTest username
+#    - LT_ACCESS_KEY: Your LambdaTest access key
+# 3. Reference secrets in YAML using: ${{ .secrets.SECRET_NAME }}
+#
+# Benefits:
+# - Credentials are not exposed in code/YAML files
+# - Centralized secret management
+# - Easy rotation of credentials without code changes
+# - Enhanced security for sensitive data
+
+version: "0.1"
+globalTimeout: 90
+testSuiteTimeout: 90
+testSuiteStep: 90
+runson: win
+autosplit: true
+retryOnFailure: false
+maxRetries: 1
+concurrency: 1
+report: true
+partialReports:
+    frameworkName: playwright
+    location: playwright-report
+    type: html
+
+mergeArtifacts: true
+
+env:
+  HYPEREXECUTE_PLATFORM: Windows 10
+  # Using secrets management for sensitive credentials
+  LT_USERNAME: ${{ .secrets.LT_USERNAME }}
+  LT_ACCESS_KEY: ${{ .secrets.LT_ACCESS_KEY }}
+
+pre:
+    - npm install
+    - npx playwright install
+cacheKey: '{{ checksum "package-lock.json" }}'
+cacheDirectories:
+    - node_modules
+testDiscovery:
+    type: raw
+    mode: dynamic
+    command: grep -lr 'describe' tests
+testRunnerCommand: npx playwright test $test
+
+uploadArtefacts:
+  - name: playwright-report
+    path:
+      - playwright-report/**
+
+jobLabel: [playwright-VanillaJS, win, autosplit]
